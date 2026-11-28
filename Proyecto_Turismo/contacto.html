@@ -63,9 +63,9 @@
 </nav>
 
 <section class="wp-page-hero" id="main-content">
-    <span class="section-tag"><i class="fa-solid fa-headset"></i> Estamos aquí para ti</span>
+    <span class="section-tag"><i class="fa-solid fa-headset"></i> <span data-i18n="contact.page.estamos_aqui_para_ti">Estamos aquí para ti</span></span>
     <h1 data-i18n="contact.title">Contáctanos</h1>
-    <p>¿Tienes dudas o necesitas ayuda con tu viaje? Nuestro equipo te responderá a la brevedad.</p>
+    <p><span data-i18n="contact.page.tienes_dudas_o_necesitas">¿Tienes dudas o necesitas ayuda con tu viaje? Nuestro equipo te responderá a la brevedad.</span></p>
 </section>
 
 <main>
@@ -75,46 +75,46 @@
             <div class="contact-card">
                 <div class="contact-icon" style="background:rgba(249,115,22,.1);color:var(--orange-500)"><i class="fa-solid fa-headset"></i></div>
                 <h3 data-i18n="contact.customerService">Atención al cliente</h3>
-                <p>Lunes a viernes de 9:00 a.m. a 6:00 p.m.</p>
+                <p><span data-i18n="contact.page.lunes_a_viernes_de">Lunes a viernes de 9:00 a.m. a 6:00 p.m.</span></p>
                 <a href="tel:+51987654321" class="contact-value">+51 987 654 321</a>
             </div>
             <div class="contact-card">
                 <div class="contact-icon" style="background:rgba(21,128,61,.1);color:#15803d"><i class="fa-brands fa-whatsapp"></i></div>
                 <h3>WhatsApp</h3>
-                <p>Escríbenos y te ayudaremos rápidamente.</p>
+                <p><span data-i18n="contact.page.escribenos_y_te_ayudaremos">Escríbenos y te ayudaremos rápidamente.</span></p>
                 <a href="https://wa.me/51987654321" target="_blank" class="contact-value">+51 987 654 321</a>
             </div>
             <div class="contact-card">
                 <div class="contact-icon" style="background:rgba(0,57,184,.1);color:var(--blue-500)"><i class="fa-regular fa-envelope"></i></div>
                 <h3 data-i18n="contact.email">Correo electrónico</h3>
-                <p>Envíanos tus consultas y te responderemos pronto.</p>
+                <p><span data-i18n="contact.page.envianos_tus_consultas_y">Envíanos tus consultas y te responderemos pronto.</span></p>
                 <a href="mailto:hola@waypath.com" class="contact-value">hola@waypath.com</a>
             </div>
             <div class="contact-card">
                 <div class="contact-icon" style="background:rgba(139,92,246,.1);color:#7c3aed"><i class="fa-solid fa-location-dot"></i></div>
                 <h3 data-i18n="contact.office">Oficina principal</h3>
                 <p>Av. Larco 1234, Miraflores – Lima, Perú</p>
-                <a href="https://maps.google.com/?q=Av.+Larco+1234+Miraflores+Lima" target="_blank" class="contact-value">Ver en mapa →</a>
+                <a href="https://maps.google.com/?q=Av.+Larco+1234+Miraflores+Lima" target="_blank" class="contact-value"><span data-i18n="contact.page.ver_en_mapa">Ver en mapa →</span></a>
             </div>
         </div>
 
         <div class="contacto-main">
             <div class="box-panel">
                 <h2 class="box-title" data-i18n="contact.form.title">Envíanos un mensaje</h2>
-                <p class="box-sub">Completa el formulario y nuestro equipo te responderá en menos de 24 horas.</p>
+                <p class="box-sub"><span data-i18n="contact.page.completa_el_formulario_y">Completa el formulario y nuestro equipo te responderá en menos de 24 horas.</span></p>
                 <form action="#" method="POST" class="contacto-form" id="contactoForm">
                     <div class="form-row-2">
                         <div class="form-field">
-                            <label for="nombre">Nombre completo</label>
+                            <label for="nombre"><span data-i18n="contact.page.nombre_completo">Nombre completo</span></label>
                             <input type="text" id="nombre" class="wp-input" placeholder="Tu nombre" data-i18n-placeholder="contact.form.name" required>
                         </div>
                         <div class="form-field">
-                            <label for="email">Correo electrónico</label>
+                            <label for="email"><span data-i18n="contact.page.correo_electronico">Correo electrónico</span></label>
                             <input type="email" id="email" class="wp-input" placeholder="tu@correo.com" required>
                         </div>
                     </div>
                     <div class="form-field">
-                        <label for="asunto">Asunto</label>
+                        <label for="asunto"><span data-i18n="contact.page.asunto">Asunto</span></label>
                         <select id="asunto" class="wp-select" required>
                             <option value="" disabled selected data-i18n="contact.form.subject">Selecciona un asunto</option>
                             <option value="reserva" data-i18n="contact.form.booking">Modificar reserva</option>
@@ -124,11 +124,11 @@
                         </select>
                     </div>
                     <div class="form-field">
-                        <label for="mensaje">Mensaje</label>
+                        <label for="mensaje"><span data-i18n="contact.page.mensaje">Mensaje</span></label>
                         <textarea id="mensaje" class="wp-textarea" placeholder="Escribe tu mensaje aquí..." data-i18n-placeholder="contact.form.message" required></textarea>
                     </div>
                     <button type="submit" class="wp-btn wp-btn-primary" style="width:100%;justify-content:center;">
-                        Enviar mensaje <i class="fa-regular fa-paper-plane"></i>
+                        <span data-i18n="contact.page.enviar_mensaje">Enviar mensaje</span> <i class="fa-regular fa-paper-plane"></i>
                     </button>
                     <div id="form-success" class="form-success" style="display:none;">
                         <i class="fa-solid fa-circle-check"></i> ¡Mensaje enviado con éxito! Te responderemos pronto.
@@ -142,31 +142,31 @@
                     <div class="faq-list" id="faqList">
                         <div class="faq-item">
                             <button class="faq-q" aria-expanded="false">
-                                ¿Cómo puedo modificar o cancelar mi reserva?
+                                <span data-i18n="contact.page.como_puedo_modificar_o">¿Cómo puedo modificar o cancelar mi reserva?</span>
                                 <i class="fa-solid fa-chevron-down faq-icon"></i>
                             </button>
-                            <div class="faq-a">Puedes gestionar tus reservas desde la sección "Mis compras" en tu perfil o contactándonos.</div>
+                            <div class="faq-a"><span data-i18n="contact.page.puedes_gestionar_tus_reservas">Puedes gestionar tus reservas desde la sección "Mis compras" en tu perfil o contactándonos.</span></div>
                         </div>
                         <div class="faq-item">
                             <button class="faq-q" aria-expanded="false">
-                                ¿Cuáles son los métodos de pago aceptados?
+                                <span data-i18n="contact.page.cuales_son_los_metodos">¿Cuáles son los métodos de pago aceptados?</span>
                                 <i class="fa-solid fa-chevron-down faq-icon"></i>
                             </button>
-                            <div class="faq-a">El pago en línea se habilitará cuando finalice la integración con una pasarela autorizada.</div>
+                            <div class="faq-a"><span data-i18n="contact.page.el_pago_en_linea">El pago en línea se habilitará cuando finalice la integración con una pasarela autorizada.</span></div>
                         </div>
                         <div class="faq-item">
                             <button class="faq-q" aria-expanded="false">
-                                ¿Cuándo recibiré la confirmación de mi viaje?
+                                <span data-i18n="contact.page.cuando_recibire_la_confirmacion">¿Cuándo recibiré la confirmación de mi viaje?</span>
                                 <i class="fa-solid fa-chevron-down faq-icon"></i>
                             </button>
-                            <div class="faq-a">La confirmación se envía automáticamente a tu correo en un plazo máximo de 24 horas.</div>
+                            <div class="faq-a"><span data-i18n="contact.page.la_confirmacion_se_envia">La confirmación se envía automáticamente a tu correo en un plazo máximo de 24 horas.</span></div>
                         </div>
                         <div class="faq-item">
                             <button class="faq-q" aria-expanded="false">
-                                ¿Ofrecen asistencia durante el viaje?
+                                <span data-i18n="contact.page.ofrecen_asistencia_durante_el">¿Ofrecen asistencia durante el viaje?</span>
                                 <i class="fa-solid fa-chevron-down faq-icon"></i>
                             </button>
-                            <div class="faq-a">Sí, contamos con una línea de asistencia 24/7 exclusiva para los viajeros en ruta.</div>
+                            <div class="faq-a"><span data-i18n="contact.page.si_contamos_con_una">Sí, contamos con una línea de asistencia 24/7 exclusiva para los viajeros en ruta.</span></div>
                         </div>
                     </div>
                 </div>
@@ -176,11 +176,11 @@
                     <div class="info-list">
                         <div class="info-item">
                             <div class="info-icon" style="background:rgba(21,128,61,.1);color:#15803d"><i class="fa-solid fa-shield-halved"></i></div>
-                            <div><h4>Compra segura</h4><p>Datos protegidos con los más altos estándares.</p></div>
+                            <div><h4><span data-i18n="contact.page.compra_segura">Compra segura</span></h4><p><span data-i18n="contact.page.datos_protegidos_con_los">Datos protegidos con los más altos estándares.</span></p></div>
                         </div>
                         <div class="info-item">
                             <div class="info-icon" style="background:rgba(0,57,184,.1);color:var(--blue-500)"><i class="fa-regular fa-calendar-check"></i></div>
-                            <div><h4>Atención personalizada</h4><p>Te ayudamos a planificar la mejor experiencia.</p></div>
+                            <div><h4><span data-i18n="contact.page.atencion_personalizada">Atención personalizada</span></h4><p><span data-i18n="contact.page.te_ayudamos_a_planificar">Te ayudamos a planificar la mejor experiencia.</span></p></div>
                         </div>
                     </div>
                 </div>

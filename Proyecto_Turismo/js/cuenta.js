@@ -1,5 +1,5 @@
 import { api, appPath, appUrl, broadcastAuthChange } from "./api.js";
-import { isValidPastDate, previousDateIso, safeInternalReturnUrl, t } from "./frontend-utils.js";
+import { isValidBirthDate, minBirthDateIso, previousDateIso, safeInternalReturnUrl, t } from "./frontend-utils.js";
 
 const message = document.getElementById("accountMessage");
 const logout = document.getElementById("logout");
@@ -300,7 +300,7 @@ document.getElementById("passengerForm").addEventListener("submit", async event 
     if (!form.reportValidity()) return;
     const birthDate = nullable("passengerBirthDate");
     const birthDateInput = document.getElementById("passengerBirthDate");
-    if (birthDate && !isValidPastDate(birthDate)) {
+    if (!birthDate || !isValidBirthDate(birthDate)) {
         birthDateInput.setCustomValidity(t("account.passengers.invalidBirthDate", "Ingrese una fecha de nacimiento válida."));
         birthDateInput.reportValidity();
         setPassengersStatus(t("account.passengers.invalidBirthDate", "Ingrese una fecha de nacimiento válida."), true);
@@ -329,8 +329,11 @@ document.getElementById("passengerForm").addEventListener("submit", async event 
 
 const passengerBirthDate = document.getElementById("passengerBirthDate");
 passengerBirthDate.max = previousDateIso();
+passengerBirthDate.min = minBirthDateIso();
+const clientBirthDateInput = document.getElementById("clientBirthDate");
+if (clientBirthDateInput) { clientBirthDateInput.max = previousDateIso(); clientBirthDateInput.min = minBirthDateIso(); }
 passengerBirthDate.addEventListener("input", () => {
-    passengerBirthDate.setCustomValidity(passengerBirthDate.value && !isValidPastDate(passengerBirthDate.value)
+    passengerBirthDate.setCustomValidity(passengerBirthDate.value && !isValidBirthDate(passengerBirthDate.value)
         ? t("account.passengers.invalidBirthDate", "Ingrese una fecha de nacimiento válida.") : "");
 });
 

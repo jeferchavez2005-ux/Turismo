@@ -1,5 +1,5 @@
 import { ApiError, api, appPath, appUrl } from "./api.js";
-import { errorMessageWithTrace, t } from "./frontend-utils.js";
+import { errorMessageWithTrace, isValidBirthDate, minBirthDateIso, passengerCategoryFor, t } from "./frontend-utils.js";
 import { getDestinationImage } from "./destination-images.js";
 
 const params = new URLSearchParams(location.search);
@@ -19,10 +19,13 @@ async function init() {
     document.getElementById("resObservaciones")?.addEventListener("input", saveDraft);
     try {
         await validateAuthenticatedClient();
-        await Promise.all([loadProfile(), loadPassengers(), loadDestinations()]);
+        // Cada carga es independiente: si falta el perfil, igual se muestran destinos y salidas.
+        const [profile, passengers, destinations] = await Promise.allSettled([loadProfile(), loadPassengers(), loadDestinations()]);
         restoreDraft();
-        if (state.destinoId) await loadReservationContext();
-        else showMessage(t("booking.destination.required", "Selecciona un destino antes de continuar."), true);
+        if (state.destinoId && destinations.status === "fulfilled") await loadReservationContext().catch(handleError);
+        else if (!state.destinoId) showMessage(t("booking.destination.required", "Selecciona un destino antes de continuar."), true);
+        const failed = [profile, passengers, destinations].find(result => result.status === "rejected");
+        if (failed) handleError(failed.reason);
     } catch (error) { handleError(error); }
     updateTotal();
 }
@@ -32,7 +35,6 @@ async function validateAuthenticatedClient() {
     catch (error) {
         if (error instanceof ApiError && error.status === 401) {
             const returnUrl = appPath("reserva.html") + location.search;
-            localStorage.setItem("wp_auth_return_url", returnUrl);
             location.replace(`${appUrl("login.html")}?returnUrl=${encodeURIComponent(returnUrl)}`);
         }
         throw error;
@@ -47,6 +49,8 @@ async function loadProfile() {
     text("principalName", `${state.profile.nombres} ${state.profile.apellidos}`);
     text("principalEmail", state.profile.email || state.user.email || "—");
     text("principalPhone", state.profile.telefono || "—");
+    applyCategory(document.getElementById("principalCategory"), state.profile.fechaNacimiento);
+    updateContinueState();
 }
 
 async function loadPassengers() { state.pasajeros = await api("/api/reservas/me/pasajeros"); }
@@ -77,7 +81,7 @@ async function selectDestination(event) {
 }
 
 async function loadReservationContext() {
-    state.salida = null; updateContinueState();
+    state.salida = null; state.salidas = []; state.tarifa = null; renderDepartures(); updateContinueState();
     const packages = await api(`/api/catalogo/paquetes?destinoId=${encodeURIComponent(state.destinoId)}`);
     state.paquete = packages.find(item => String(item.paqueteId) === String(state.paqueteId)) || packages[0];
     if (!state.paquete) throw new ApiError(t("booking.trip.empty", "No hay salidas disponibles para la selección actual."), 404);
@@ -87,6 +91,9 @@ async function loadReservationContext() {
     state.paqueteId = String(state.paquete.paqueteId); state.precio = Number(state.tarifa.precioBase);
     state.salidas = (await api(`/api/operacion/disponibilidad?paqueteId=${encodeURIComponent(state.paqueteId)}`)).filter(item => !item.estaBloqueada && Number(item.cupoDisponible) > 0);
     renderDepartures(); text("sumPaquete", state.paquete.nombre); text("sumPrecioUnitario", money(state.precio)); persistContext(); updateTotal();
+    if (!state.salidas.length) showMessage(t("booking.trip.noDepartures", "Este destino todavía no tiene fechas de salida con cupos. Elige otro destino o vuelve más tarde."), true);
+    else clearMessage();
+    updateContinueState();
 }
 
 function renderDepartures() {
@@ -94,7 +101,7 @@ function renderDepartures() {
     select.innerHTML = state.salidas.length ? `<option value="">${escapeHtml(t("booking.trip.selectDeparture", "Selecciona una salida"))}</option>${state.salidas.map(item => `<option value="${item.salidaId}">${escapeHtml(formatDeparture(item))}</option>`).join("")}` : `<option value="">${escapeHtml(t("booking.trip.empty", "No hay salidas disponibles para la selección actual."))}</option>`;
 }
 
-function selectDeparture(event) { state.salida = state.salidas.find(item => String(item.salidaId) === event.target.value) || null; updateContinueState(); }
+function selectDeparture(event) { state.salida = state.salidas.find(item => String(item.salidaId) === event.target.value) || null; applyAllCategories(); updateContinueState(); }
 function formatDeparture(item) { const date = new Intl.DateTimeFormat(document.documentElement.lang || "es", { dateStyle: "long" }).format(new Date(`${item.fechaInicio}T00:00:00`)); return `${date} · ${item.cupoDisponible} ${t("booking.trip.seats", "cupos disponibles")}`; }
 
 function addCompanion() {
@@ -105,13 +112,21 @@ function addCompanion() {
 function renderCompanions() {
     const list = document.getElementById("companionList"); list.innerHTML = state.companions.map(companionHtml).join("");
     list.querySelectorAll(".remove-companion").forEach(button => button.addEventListener("click", () => { state.companions = state.companions.filter(item => item.id !== button.dataset.id); renderCompanions(); saveDraft(); }));
+    list.querySelectorAll(".companion-birth").forEach(input => input.addEventListener("change", () => applyCategory(input.closest(".companion-card").querySelector(".companion-category"), input.value)));
     list.querySelectorAll("input, select, textarea").forEach(control => control.addEventListener("input", () => { updateTotal(); saveDraft(); })); updateTotal();
 }
 
 function companionHtml(item, index) {
-    return `<section class="companion-card" data-id="${escapeHtml(item.id)}"><div class="traveler-heading"><h4>${escapeHtml(t("booking.travelers.companion", "Acompañante"))} ${index + 1}</h4><button type="button" class="remove-companion" data-id="${escapeHtml(item.id)}">${escapeHtml(t("booking.travelers.remove", "Eliminar acompañante"))}</button></div><div class="form-row"><label>${escapeHtml(t("account.passengers.names", "Nombres"))}<input class="wp-input companion-names" value="${escapeHtml(item.nombres || "")}" maxlength="120" required></label><label>${escapeHtml(t("account.passengers.lastNames", "Apellidos"))}<input class="wp-input companion-lastnames" value="${escapeHtml(item.apellidos || "")}" maxlength="120" required></label></div><div class="form-row"><label>${escapeHtml(t("account.passengers.birthDate", "Fecha de nacimiento"))}<input type="date" class="wp-input companion-birth" value="${escapeHtml(item.fechaNacimiento || "")}" max="${previousDateIso()}" required></label><label>${escapeHtml(t("booking.passengers.category", "Categoría"))}<select class="wp-select companion-category">${categoryOptions(item.tipoPasajero)}</select></label></div><label>${escapeHtml(t("booking.notes.label", "Requerimientos especiales (opcional)"))}<textarea class="wp-textarea companion-requirements" maxlength="500">${escapeHtml(item.requerimientosEspeciales || "")}</textarea></label></section>`;
+    return `<section class="companion-card" data-id="${escapeHtml(item.id)}"><div class="traveler-heading"><h4>${escapeHtml(t("booking.travelers.companion", "Acompañante"))} ${index + 1}</h4><button type="button" class="remove-companion" data-id="${escapeHtml(item.id)}">${escapeHtml(t("booking.travelers.remove", "Eliminar acompañante"))}</button></div><div class="form-row"><label>${escapeHtml(t("account.passengers.names", "Nombres"))}<input class="wp-input companion-names" value="${escapeHtml(item.nombres || "")}" maxlength="120" required></label><label>${escapeHtml(t("account.passengers.lastNames", "Apellidos"))}<input class="wp-input companion-lastnames" value="${escapeHtml(item.apellidos || "")}" maxlength="120" required></label></div><div class="form-row"><label>${escapeHtml(t("account.passengers.birthDate", "Fecha de nacimiento"))}<input type="date" class="wp-input companion-birth" value="${escapeHtml(item.fechaNacimiento || "")}" min="${minBirthDateIso()}" max="${previousDateIso()}" required></label><label>${escapeHtml(t("booking.passengers.category", "Categoría"))}<select class="wp-select companion-category">${categoryOptions(item.tipoPasajero)}</select></label></div><label>${escapeHtml(t("booking.notes.label", "Requerimientos especiales (opcional)"))}<textarea class="wp-textarea companion-requirements" maxlength="500">${escapeHtml(item.requerimientosEspeciales || "")}</textarea></label></section>`;
 }
 
+function tripReferenceDate() { return state.salida?.fechaInicio || undefined; }
+function applyCategory(select, birthIso) { const category = passengerCategoryFor(birthIso, tripReferenceDate()); if (select && category) select.value = category; }
+function applyAllCategories() {
+    applyCategory(document.getElementById("principalCategory"), state.profile?.fechaNacimiento);
+    document.querySelectorAll(".companion-card").forEach(card => applyCategory(card.querySelector(".companion-category"), card.querySelector(".companion-birth").value));
+    updateTotal();
+}
 function categoryOptions(selected = "ADULTO") { return [["ADULTO","adult"],["NINO","child"],["INFANTE","infant"],["ADULTO_MAYOR","senior"]].map(([value,key]) => `<option value="${value}" ${value === selected ? "selected" : ""}>${escapeHtml(t(`booking.passengers.${key}`, value))}</option>`).join(""); }
 function readCompanionForms() { return [...document.querySelectorAll(".companion-card")].map(card => ({ id: card.dataset.id, nombres: card.querySelector(".companion-names").value.trim(), apellidos: card.querySelector(".companion-lastnames").value.trim(), fechaNacimiento: card.querySelector(".companion-birth").value, tipoPasajero: card.querySelector(".companion-category").value, requerimientosEspeciales: card.querySelector(".companion-requirements").value.trim() })); }
 
@@ -119,6 +134,7 @@ async function submitReservation(event) {
     event.preventDefault(); clearMessage();
     if (!state.salida || !state.tarifa) return showMessage(t("booking.trip.selectDeparture", "Selecciona una salida disponible."), true);
     if (!state.profile?.telefono) return showMessage(t("booking.travelers.profileRequired", "Completa tu teléfono en Mi cuenta antes de reservar."), true);
+    if (!isValidBirthDate(state.profile?.fechaNacimiento || "")) return showMessage(t("booking.travelers.birthRequired", "Completa tu fecha de nacimiento en Mi cuenta antes de reservar."), true);
     const button = event.submitter; button.disabled = true;
     try {
         const passengers = await resolvePassengers();
@@ -131,7 +147,7 @@ async function submitReservation(event) {
 
 async function resolvePassengers() {
     const companions = readCompanionForms();
-    for (const companion of companions) if (!companion.nombres || !companion.apellidos || !isValidPastDate(companion.fechaNacimiento)) throw new ApiError(t("booking.travelers.invalidCompanion", "Completa los datos y una fecha válida para cada acompañante."), 400);
+    for (const companion of companions) if (!companion.nombres || !companion.apellidos || !isValidBirthDate(companion.fechaNacimiento)) throw new ApiError(t("booking.travelers.invalidCompanion", "Completa los datos y una fecha válida para cada acompañante."), 400);
     const principal = await findOrCreatePassenger({ nombres: state.profile.nombres, apellidos: state.profile.apellidos, fechaNacimiento: state.profile.fechaNacimiento, requerimientosEspeciales: null });
     const result = [{ pasajeroId: Number(principal.pasajeroId), tipoPasajero: document.getElementById("principalCategory").value, esTitular: true }];
     for (const companion of companions) { const saved = await findOrCreatePassenger(companion); result.push({ pasajeroId: Number(saved.pasajeroId), tipoPasajero: companion.tipoPasajero, esTitular: false }); }
@@ -150,7 +166,22 @@ function updateTotal() {
     text("resPasajerosCount", String(count)); text("sumPasajerosNum", String(count)); text("sumTotal", money(total)); text("travelerCountLabel", `${count} ${t(count === 1 ? "booking.travelers.one" : "booking.travelers.many", count === 1 ? "viajero" : "viajeros")}`); updateContinueState();
 }
 
-function updateContinueState() { document.getElementById("continueToPayment").disabled = !(state.salida && state.tarifa && state.profile?.telefono); }
+function missingRequirement() {
+    if (!state.profile) return t("booking.missing.profile", "Completa tu perfil en Mi cuenta (nombres, teléfono y fecha de nacimiento).");
+    if (!state.destinoId) return t("booking.missing.destination", "Selecciona un destino.");
+    if (!state.tarifa || !state.salidas.length) return t("booking.missing.departures", "Este destino no tiene fechas de salida disponibles.");
+    if (!state.salida) return t("booking.missing.departure", "Elige una fecha de salida.");
+    if (!state.profile?.telefono) return t("booking.missing.phone", "Completa tu teléfono en Mi cuenta.");
+    if (!isValidBirthDate(state.profile?.fechaNacimiento || "")) return t("booking.missing.birthDate", "Completa tu fecha de nacimiento en Mi cuenta.");
+    return "";
+}
+function updateContinueState() {
+    const button = document.getElementById("continueToPayment"); if (!button) return;
+    const missing = missingRequirement(); button.disabled = Boolean(missing);
+    let hint = document.getElementById("continueHint");
+    if (!hint) { hint = document.createElement("p"); hint.id = "continueHint"; hint.className = "account-form-hint"; hint.setAttribute("role", "status"); hint.style.textAlign = "center"; hint.style.marginTop = "8px"; button.after(hint); }
+    hint.textContent = missing; hint.hidden = !missing;
+}
 function bindSummary() { text("sumDestino", state.destino || "—"); const image = document.getElementById("sumImg"); image.src = getDestinationImage({ destino: state.destino, imagenUrl: state.imagen }); image.alt = state.destino || "WayPath"; text("sumPrecioUnitario", money(state.precio)); }
 function persistContext() { sessionStorage.setItem("wp_booking_context", JSON.stringify({ destinoId: state.destinoId, destino: state.destino, paqueteId: state.paqueteId, precio: state.precio, imagen: state.imagen })); }
 function saveDraft() { sessionStorage.setItem(draftKey, JSON.stringify({ destinoId: state.destinoId, observaciones: value("resObservaciones"), companions: readCompanionForms() })); }
@@ -159,11 +190,10 @@ function handleError(error) { showMessage(errorMessageWithTrace(error, t("bookin
 function showMessage(message, error = false) { let box = document.getElementById("reservaMensaje"); if (!box) { box = document.createElement("div"); box.id = "reservaMensaje"; document.getElementById("formReserva")?.prepend(box); } box.className = `wp-alert ${error ? "wp-alert-danger" : "wp-alert-success"}`; box.textContent = message; }
 function clearMessage() { document.getElementById("reservaMensaje")?.remove(); }
 function readJson(storage, key) { try { return JSON.parse(storage.getItem(key) || "{}") || {}; } catch { return {}; } }
-function isValidPastDate(value) { if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false; const date = new Date(`${value}T00:00:00`); const today = new Date(); today.setHours(0,0,0,0); return !Number.isNaN(date.getTime()) && date < today && date.toISOString().slice(0,10) === value; }
 function previousDateIso() { const date = new Date(); date.setDate(date.getDate() - 1); return date.toISOString().slice(0,10); }
 function normalize(value) { return String(value || "").trim().toLocaleLowerCase("es"); }
 function value(id) { return document.getElementById(id)?.value?.trim() || ""; }
 function text(id, content) { const node = document.getElementById(id); if (node) node.textContent = content; }
 function money(value) { return Number(value || 0).toLocaleString(document.documentElement.lang || "es-PE", { style: "currency", currency: "PEN" }); }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[char]); }
-window.addEventListener("waypath:languagechange", () => { renderCompanions(); if (state.salidas.length) renderDepartures(); updateTotal(); });
+window.addEventListener("waypath:languagechange", () => { renderCompanions(); if (state.salidas.length) renderDepartures(); updateTotal(); updateContinueState(); });

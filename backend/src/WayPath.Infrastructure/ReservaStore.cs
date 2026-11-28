@@ -15,10 +15,10 @@ public sealed class ReservaStore(WayPathDbContext db) : IReservaStore
     {
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var clienteId = await ClienteIdForUser(usuarioId, ct);
-        await ValidatePassengers(clienteId, request.Pasajeros, ct);
 
         var salida = await db.Salidas.SingleOrDefaultAsync(x => x.SalidaId == request.SalidaId, ct)
             ?? throw new SecurityFault(404, "Salida no encontrada.");
+        await ValidatePassengers(clienteId, request.Pasajeros, salida.FechaInicio, ct);
         var salidaState = await StateCode(salida.EstadoId, ct);
         if (salidaState != "PROGRAMADA")
             throw new SecurityFault(409, "La salida no esta disponible para reservas.");
@@ -137,7 +137,9 @@ public sealed class ReservaStore(WayPathDbContext db) : IReservaStore
         var state = await StateCode(reserva.EstadoId, ct);
         if (state is not ("BORRADOR" or "PENDIENTE_PAGO"))
             throw new SecurityFault(409, "Los pasajeros solo pueden modificarse antes de confirmar la reserva.");
-        await ValidatePassengers(clienteId, request.Pasajeros, ct);
+        var fechaViaje = await db.Salidas.Where(x => x.SalidaId == reserva.SalidaId)
+            .Select(x => x.FechaInicio).SingleAsync(ct);
+        await ValidatePassengers(clienteId, request.Pasajeros, fechaViaje, ct);
 
         var current = await db.ReservaPasajeros.Where(x => x.ReservaId == reservaId).ToArrayAsync(ct);
         var delta = request.Pasajeros.Length - current.Length;
@@ -319,12 +321,28 @@ public sealed class ReservaStore(WayPathDbContext db) : IReservaStore
         reserva.Total = subtotal + reserva.Impuestos - reserva.Descuento;
     }
 
-    private async Task ValidatePassengers(long clienteId, ReservaPasajeroRequest[] passengers, CancellationToken ct)
+    private async Task ValidatePassengers(long clienteId, ReservaPasajeroRequest[] passengers,
+        DateOnly fechaViaje, CancellationToken ct)
     {
         var ids = passengers.Select(x => x.PasajeroId).ToArray();
-        var count = await db.Pasajeros.CountAsync(x => x.ClienteId == clienteId && ids.Contains(x.PasajeroId), ct);
-        if (count != ids.Length)
+        var owned = await db.Pasajeros.AsNoTracking()
+            .Where(x => x.ClienteId == clienteId && ids.Contains(x.PasajeroId))
+            .Select(x => new { x.PasajeroId, x.Nombres, x.Apellidos, x.FechaNacimiento })
+            .ToArrayAsync(ct);
+        if (owned.Length != ids.Length)
             throw new SecurityFault(400, "Uno o mas pasajeros no pertenecen al cliente autenticado.");
+        foreach (var request in passengers)
+        {
+            var passenger = owned.Single(x => x.PasajeroId == request.PasajeroId);
+            // Pasajeros antiguos sin fecha de nacimiento no se pueden comprobar; se respetan como estan.
+            if (passenger.FechaNacimiento is not { } nacimiento) continue;
+            if (!PasajeroReglas.CategoriaCoincide(request.TipoPasajero, nacimiento, fechaViaje))
+            {
+                var esperada = PasajeroReglas.CategoriaPara(nacimiento, fechaViaje);
+                throw new SecurityFault(400,
+                    $"La categoria de {passenger.Nombres} {passenger.Apellidos} no coincide con su edad. Corresponde: {esperada}.");
+            }
+        }
     }
 
     private async Task<bool> IsBlocked(long paqueteId, long salidaId, DateOnly start, DateOnly end, CancellationToken ct) =>

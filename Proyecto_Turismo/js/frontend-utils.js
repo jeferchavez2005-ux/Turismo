@@ -21,6 +21,36 @@ export function isValidPastDate(value, today = localDateIso()) {
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
+// Mismas reglas que PasajeroReglas.cs en el backend.
+export const MAX_PASSENGER_AGE = 120;
+
+export function minBirthDateIso(today = new Date()) {
+    const min = new Date(today);
+    min.setFullYear(min.getFullYear() - MAX_PASSENGER_AGE);
+    return localDateIso(min);
+}
+
+export function isValidBirthDate(value, today = localDateIso()) {
+    return isValidPastDate(value, today) && value >= minBirthDateIso(new Date(`${today}T00:00:00`));
+}
+
+export function ageOn(birthIso, referenceIso = localDateIso()) {
+    const [by, bm, bd] = birthIso.split("-").map(Number);
+    const [ry, rm, rd] = referenceIso.split("-").map(Number);
+    let age = ry - by;
+    if (rm < bm || (rm === bm && rd < bd)) age--;
+    return age;
+}
+
+export function passengerCategoryFor(birthIso, referenceIso = localDateIso()) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthIso || "")) return null;
+    const age = ageOn(birthIso, referenceIso);
+    if (age < 2) return "INFANTE";
+    if (age < 12) return "NINO";
+    if (age >= 65) return "ADULTO_MAYOR";
+    return "ADULTO";
+}
+
 export function safeInternalReturnUrl(value, appUrl) {
     if (!value || !value.startsWith("/") || value.startsWith("//")) return "";
     try {

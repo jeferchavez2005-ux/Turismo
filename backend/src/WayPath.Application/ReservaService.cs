@@ -40,12 +40,16 @@ public sealed class ReservaService(IReservaStore store)
         Comentario = Optional(request.Comentario)
     };
 
-    private static PasajeroReservaRequest Clean(PasajeroReservaRequest request) => request with
+    private static PasajeroReservaRequest Clean(PasajeroReservaRequest request)
     {
-        Nombres = Required(request.Nombres, "Los nombres del pasajero son obligatorios."),
-        Apellidos = Required(request.Apellidos, "Los apellidos del pasajero son obligatorios."),
-        RequerimientosEspeciales = Optional(request.RequerimientosEspeciales)
-    };
+        PasajeroReglas.ValidarFechaNacimiento(request.FechaNacimiento, DateOnly.FromDateTime(DateTime.Today));
+        return request with
+        {
+            Nombres = Required(request.Nombres, "Los nombres del pasajero son obligatorios."),
+            Apellidos = Required(request.Apellidos, "Los apellidos del pasajero son obligatorios."),
+            RequerimientosEspeciales = Optional(request.RequerimientosEspeciales)
+        };
+    }
 
     private static ReservaPasajeroRequest[] CleanPassengers(ReservaPasajeroRequest[] passengers)
     {

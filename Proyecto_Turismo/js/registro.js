@@ -5,7 +5,7 @@ const password = document.getElementById("password");
 const confirmPassword = document.getElementById("confirmPassword");
 const strength = document.getElementById("passwordStrength");
 const params = new URLSearchParams(location.search);
-const requestedReturn = safeReturnUrl(params.get("returnUrl") || localStorage.getItem("wp_auth_return_url"));
+const requestedReturn = safeReturnUrl(params.get("returnUrl"));
 const t = (key, fallback) => {
     const translated = window.WayPathI18n?.t(key);
     return translated && translated !== key ? translated : fallback;

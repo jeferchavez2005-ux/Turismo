@@ -59,9 +59,9 @@
 </nav>
 
 <section class="wp-page-hero" id="main-content">
-    <span class="section-tag"><i class="fa-solid fa-star" aria-hidden="true"></i> Opiniones reales</span>
-    <h1>Nuestras reseñas</h1>
-    <p>Opiniones verificadas de viajeros que completaron reservas reales en WayPath.</p>
+    <span class="section-tag"><i class="fa-solid fa-star" aria-hidden="true"></i> <span data-i18n="reviews.page.opiniones_reales">Opiniones reales</span></span>
+    <h1><span data-i18n="reviews.page.nuestras_resenas">Nuestras reseñas</span></h1>
+    <p><span data-i18n="reviews.page.opiniones_verificadas_de_viajeros">Opiniones verificadas de viajeros que completaron reservas reales en WayPath.</span></p>
 </section>
 
 <main>
@@ -89,9 +89,9 @@
             </div>
 
             <div class="filter-panel">
-                <h3>Filtrar reseñas</h3>
+                <h3><span data-i18n="reviews.page.filtrar_resenas">Filtrar reseñas</span></h3>
                 <div class="filter-grid">
-                    <select id="filtroDestino" class="wp-select" aria-label="Filtrar por destino">
+                    <select id="filtroDestino" class="wp-select" aria-label="Filtrar por destino" data-i18n-aria-label="reviews.page.filterByDestination">
                         <option value="">Todos los destinos</option>
                         <option>Machu Picchu</option>
                         <option>Lago Titicaca</option>
@@ -99,15 +99,15 @@
                         <option>Huacachina</option>
                         <option>Colca</option>
                     </select>
-                    <select id="filtroEstrellas" class="wp-select" aria-label="Filtrar por calificacion">
-                        <option value="">Todas las calificaciones</option>
-                        <option value="5">★★★★★ (5 estrellas)</option>
-                        <option value="4">★★★★☆ (4 estrellas)</option>
-                        <option value="3">★★★☆☆ (3 estrellas)</option>
+                    <select id="filtroEstrellas" class="wp-select" aria-label="Filtrar por calificacion" data-i18n-aria-label="reviews.page.filterByRating">
+                        <option value="" data-i18n="reviews.page.allRatings">Todas las calificaciones</option>
+                        <option value="5" data-i18n="reviews.page.stars5">★★★★★ (5 estrellas)</option>
+                        <option value="4" data-i18n="reviews.page.stars4">★★★★☆ (4 estrellas)</option>
+                        <option value="3" data-i18n="reviews.page.stars3">★★★☆☆ (3 estrellas)</option>
                     </select>
                 </div>
                 <button id="btnEscribirReseña" class="wp-btn wp-btn-primary" style="width:100%;justify-content:center;">
-                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Escribir una reseña
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> <span data-i18n="reviews.page.writeReview">Escribir una reseña</span>
                 </button>
             </div>
         </div>
@@ -224,14 +224,14 @@
             <aside class="reseñas-sidebar">
                 <div class="sidebar-card">
                     <i class="fa-solid fa-compass sidebar-icon"></i>
-                    <h3>¿Listo para vivir tu propia aventura?</h3>
-                    <p>Explora nuestros destinos y reserva hoy mismo.</p>
+                    <h3><span data-i18n="reviews.page.listo_para_vivir_tu">¿Listo para vivir tu propia aventura?</span></h3>
+                    <p><span data-i18n="reviews.page.explora_nuestros_destinos_y">Explora nuestros destinos y reserva hoy mismo.</span></p>
                     <a href="Destinos.html" class="wp-btn wp-btn-primary" style="width:100%;justify-content:center;margin-top:12px;" data-i18n="services.cta.button">Ver destinos</a>
                 </div>
                 <div class="sidebar-card">
                     <i class="fa-solid fa-shield-halved sidebar-icon" style="color:var(--blue-500)"></i>
-                    <h3>Reseñas verificadas</h3>
-                    <p>Todas las reseñas provienen de clientes reales que completaron su reserva.</p>
+                    <h3><span data-i18n="reviews.page.resenas_verificadas">Reseñas verificadas</span></h3>
+                    <p><span data-i18n="reviews.page.todas_las_resenas_provienen">Todas las reseñas provienen de clientes reales que completaron su reserva.</span></p>
                 </div>
             </aside>
         </div>

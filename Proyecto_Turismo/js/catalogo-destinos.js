@@ -114,7 +114,6 @@ function saveReservationIntent(destino) {
     localStorage.setItem("destinoSeleccionado", destino.nombre);
     localStorage.setItem("precioSeleccionado", destino.precioDesde ?? "0");
     localStorage.setItem("imgSeleccionada", fallbackImage(destino.imagenUrl));
-    localStorage.setItem("wp_auth_return_url", appPath("reserva.html"));
 }
 
 function reserveUrl(destino) {

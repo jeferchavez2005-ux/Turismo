@@ -3,7 +3,10 @@ import { safeInternalReturnUrl, t } from "./frontend-utils.js";
 const form = document.getElementById("loginForm");
 const message = document.getElementById("authMessage");
 const params = new URLSearchParams(location.search);
-const requestedReturn = safeInternalReturnUrl(params.get("returnUrl") || localStorage.getItem("wp_auth_return_url"), appUrl);
+// Solo se vuelve a una página protegida si viene en la URL del login; un valor viejo guardado
+// en el navegador hacía que cualquier inicio de sesión terminara en Reserva.
+localStorage.removeItem("wp_auth_return_url");
+const requestedReturn = safeInternalReturnUrl(params.get("returnUrl"), appUrl);
 const registerLink = document.getElementById("registerFromLogin");
 if (registerLink && requestedReturn) registerLink.href = `registro.html?returnUrl=${encodeURIComponent(requestedReturn)}`;
 if (params.get("registered") === "1")
@@ -24,7 +27,6 @@ form.addEventListener("submit", async event => {
         broadcastAuthChange();
         const isAdministrator = (user.roles || []).some(role => String(role).toUpperCase() === "ADMINISTRADOR");
         const next = isAdministrator ? appPath("admin/index.html") : requestedReturn || appPath("index.html");
-        localStorage.removeItem("wp_auth_return_url");
         location.assign(next);
     } catch (error) { message.textContent = error.message; }
     finally { button.disabled = false; }
