@@ -117,6 +117,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
             identity.AddClaims(access.Permisos.Select(p => new Claim("permission", p)));
             context.Principal = new ClaimsPrincipal(identity);
             context.HttpContext.Items["UserAccess"] = access;
+            // Sesion deslizante: si el token de la cookie ya paso la mitad de su vigencia,
+            // se reemite con la misma sesion (jti). Asi el usuario activo no pierde la sesion.
+            var fromCookie = !context.Request.Headers.ContainsKey("Authorization");
+            var remaining = context.SecurityToken.ValidTo - DateTime.UtcNow;
+            if (fromCookie && remaining < TimeSpan.FromMinutes(jwt.LifetimeMinutes / 2.0))
+            {
+                var session = context.HttpContext.RequestServices.GetRequiredService<JwtSession>();
+                session.Write(context.Response, new LoginSession(access, sid));
+            }
         }
     };
 });
